@@ -24,20 +24,18 @@
 
   <main id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
     <h1>ดูข้างในไฟล์ก่อนกดรัน</h1>
-    <p class="lead">วางไฟล์ mod, patch หรือ DLL ระบบจะอ่านโครงสร้างและบอกว่าทำไมถึงน่าสงสัย ทุกอย่างทำงานในเบราว์เซอร์ ไฟล์ไม่ออกจากเครื่องคุณ</p>
+    <p class="lead">วางไฟล์ โฟลเดอร์ หรือ ZIP ของ mod, patch หรือ DLL ระบบจะอ่านโครงสร้างและบอกว่าทำไมถึงน่าสงสัย ทุกอย่างทำงานในเบราว์เซอร์ ไฟล์ไม่ออกจากเครื่องคุณ</p>
 
     <div id="drop" class="inst" role="button" tabindex="0" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
       <div class="inst-bars" aria-hidden="true"></div>
       <p class="inst-t">วางไฟล์ที่นี่ หรือกดเพื่อเลือก</p>
-      <p class="inst-s">เลือกได้หลายไฟล์ · วางจากคลิปบอร์ดด้วย Ctrl+V ได้</p>
+      <p class="inst-s">เลือกได้หลายไฟล์ · ลากทั้งโฟลเดอร์หรือไฟล์บีบอัด (.zip .7z .rar .tar .gz .bz2) มาวางได้ ระบบแตกในเบราว์เซอร์ ไม่เขียนลงดิสก์</p>
       <input type="file" id="file" multiple hidden>
     </div>
 
-    <section class="samples" aria-labelledby="samples-h">
-      <h2 id="samples-h">ยังไม่มีไฟล์ให้ลอง</h2>
-      <p class="muted">ไฟล์ตัวอย่างเหล่านี้สร้างในเบราว์เซอร์ทันทีที่กด ไม่มีโค้ดทำงานจริง มีแค่ชื่อ API ที่ไฟล์จริงแบบนั้นจะเรียก</p>
-      <ul id="demolist" class="demolist"></ul>
-    </section>
+    <div class="actions"><button class="btn" id="pickdir" type="button">เลือกโฟลเดอร์</button></div>
+    <input type="file" id="scandir" webkitdirectory hidden>
+    <div id="notes" class="notes" role="status" hidden></div>
 
     <section id="board" class="board" hidden aria-live="polite">
       <div class="board-h">

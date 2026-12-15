@@ -39,13 +39,6 @@ h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 .2rem; }
 .inst-s { margin: .1rem 0 0; color: var(--mute); font-size: .92rem; }
 
 /* ไฟล์ตัวอย่าง */
-.samples { margin-top: 2rem; }
-.demolist { list-style: none; margin: .8rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
-.demolist li { border-bottom: 1px solid var(--rule); }
-.demo { display: grid; grid-template-columns: 11rem 1fr auto; gap: 1rem; align-items: baseline; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: .55rem .2rem; cursor: pointer; }
-.demo:hover { background: var(--surface); }
-.demo b { font-weight: 600; } .demo span { color: var(--mute); font-size: .88rem; }
-.demo i { font-style: normal; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ผลรวม */
 .board { margin-top: 2.4rem; }
@@ -133,8 +126,10 @@ details.more > summary { cursor: pointer; padding: .6rem 0; font-weight: 600; fo
 .toast { background: var(--ink); color: var(--paper); padding: .6rem 1rem; font-size: .92rem; border-radius: 3px; }
 
 @media (max-width: 600px) {
-  .demo { grid-template-columns: 1fr auto; } .demo span { grid-column: 1 / -1; grid-row: 2; }
+
   .slip-head { grid-template-columns: 1fr auto; } .v { grid-column: 1 / -1; }
   .top { flex-wrap: wrap; gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .slip.sweep .strip-bars svg { animation: none; } .inst, .scanning .bar i { transition: none; } html { scroll-behavior: auto; } }
+.notes { margin-top: 1rem; padding: .7rem 1rem; border-left: 3px solid var(--warn, #b7791f); background: var(--surface); font-size: .9rem; }
+.notes ul { margin: .4rem 0 0; padding-left: 1.2rem; overflow-wrap: anywhere; }

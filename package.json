@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/integrity.test.mjs && node tests/demo.test.mjs && node tests/bench.mjs",
+    "test": "node tests/integrity.test.mjs && node tests/zip.test.mjs && node tests/archive.test.mjs && node tests/sevenzip.test.mjs && node tests/rar.test.mjs && node tests/bench.mjs",
     "serve": "python -m http.server 8765"
   }
 }

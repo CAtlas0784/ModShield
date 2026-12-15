@@ -2,13 +2,13 @@ import { parsePE } from './pe.js';
 import { scanRules } from './rules.js';
 import { scoreFile, LEVEL_TEXT, API_GROUPS } from './score.js';
 import { takeSnapshot, diffSnapshots, pickFolder, supportsDirPicker } from './integrity.js';
-import { DEMOS, makeDemoFile } from './demo.js';
+import { dropEntries, filesFromDrop, filesFromFolderInput, expandZips } from './inputs.js';
 import { entropyBars, stripHTML } from './strip.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtSize = (n) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ฐาน hash: no-cache กันข้อมูลเก่าค้างในเบราว์เซอร์
 let db = {};
@@ -40,8 +40,9 @@ const STEPS = ['อ่านไฟล์', 'คำนวณ SHA-256', 'อ่า
 const records = [];
 let filter = 'all';
 
-async function analyze(file, onStep) {
+async function analyze(file, onStep, fast = false) {
   const t0 = performance.now();
+  const sleep = fast ? () => {} : sleepMs; // หลายไฟล์ -> ไม่หน่วงเพื่อแอนิเมชัน
   onStep(0); const buf = await file.arrayBuffer();
   onStep(1); const hash = await sha256(buf); await sleep(70);
   onStep(2); let pe = null, peError = null;
@@ -50,7 +51,7 @@ async function analyze(file, onStep) {
   onStep(3); await dbReady; const rules = scanRules(buf); await sleep(70);
   onStep(4); const bars = entropyBars(buf); await sleep(70);
   onStep(5); const result = scoreFile({ pe, known: db[hash], rules }); await sleep(70);
-  return { id: crypto.randomUUID(), name: file.name, hash, size: file.size, ms: Math.round(performance.now() - t0 - 350), result, pe, peError, rules, bars, at: new Date() };
+  return { id: crypto.randomUUID(), name: file.name, hash, size: file.size, ms: Math.max(0, Math.round(performance.now() - t0 - (fast ? 0 : 350))), result, pe, peError, rules, bars, at: new Date() };
 }
 
 function stripOf(r) {
@@ -112,6 +113,24 @@ function applyFilter() {
   document.querySelectorAll('.fl').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === filter));
 }
 
+// รับไฟล์/โฟลเดอร์/ZIP ทุกแบบ แล้วแตก ZIP ก่อนส่งเข้าตรวจ
+async function scanInputs(filesPromise) {
+  let list, notes = [];
+  const showNotes = (items) => {
+    const el = $('notes'); el.hidden = !items.length;
+    el.innerHTML = items.length ? `<b>ข้าม ${items.length} รายการ</b><ul>${items.slice(0, 30).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>${items.length > 30 ? `<p class="muted">…และอีก ${items.length - 30} รายการ</p>` : ''}` : '';
+  };
+  showNotes([]);
+  try {
+    const got = await expandZips(await filesPromise);
+    list = got.files; notes = got.notes;
+  } catch (e) { showNotes(['อ่านไม่สำเร็จ: ' + e.message]); return; }
+  if (notes.length) showNotes(notes);
+  if (!list.length) { if (!notes.length) showNotes(['ไม่พบไฟล์ให้ตรวจ (เบราว์เซอร์ไม่ส่งไฟล์มา)']); return; }
+  if (list.length > 1) toast(`พบ ${list.length} ไฟล์ กำลังตรวจ`);
+  await scanFiles(list);
+}
+
 async function scanFiles(files) {
   const list = [...files].filter(Boolean);
   if (!list.length) return;
@@ -124,7 +143,7 @@ async function scanFiles(files) {
     if (file === list[0]) ph.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const onStep = (i) => { ph.querySelector('.stp').textContent = STEPS[i] + '…'; ph.querySelector('.bar i').style.width = ((i + 1) / STEPS.length * 100) + '%'; };
     try {
-      const rec = await analyze(file, onStep);
+      const rec = await analyze(file, onStep, list.length > 5);
       records.unshift(rec);
       const tpl = document.createElement('div'); tpl.innerHTML = slipHTML(rec);
       const slip = tpl.firstElementChild;
@@ -180,7 +199,10 @@ $('clear').onclick = () => { records.length = 0; $('results').innerHTML = ''; up
 const drop = $('drop'), fileInput = $('file');
 drop.onclick = () => fileInput.click();
 drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-fileInput.addEventListener('change', () => { const fs = [...fileInput.files]; fileInput.value = ''; scanFiles(fs); });
+fileInput.addEventListener('change', () => { const fs = [...fileInput.files]; fileInput.value = ''; scanInputs(fs); });
+const dirInput = $('scandir');
+$('pickdir').onclick = () => dirInput.click();
+dirInput.addEventListener('change', () => { const fs = filesFromFolderInput(dirInput.files); dirInput.value = ''; scanInputs(fs); });
 
 let depth = 0;
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -189,14 +211,12 @@ window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault()
 window.addEventListener('dragleave', (e) => { if (hasFiles(e) && --depth <= 0) { depth = 0; $('veil').hidden = true; drop.classList.remove('over'); } });
 window.addEventListener('drop', (e) => {
   e.preventDefault(); depth = 0; $('veil').hidden = true; drop.classList.remove('over');
-  if (e.dataTransfer?.files?.length) { showTab('scan'); scanFiles(e.dataTransfer.files); }
+  if (e.dataTransfer?.files?.length) {
+    showTab('scan');
+    scanInputs(filesFromDrop(dropEntries(e.dataTransfer))); // dropEntries ต้องเรียกตอนนี้ก่อนที่ event จะหมดอายุ
+  }
 });
-window.addEventListener('paste', (e) => { if (e.clipboardData?.files?.length) { showTab('scan'); scanFiles(e.clipboardData.files); } });
-
-$('demolist').innerHTML = DEMOS.map((d) => `<li><button class="demo" data-demo="${d.id}"><b>${d.label}</b><span>${d.hint}</span><i>ตรวจไฟล์นี้</i></button></li>`).join('');
-$('demolist').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-demo]'); if (b) scanFiles([makeDemoFile(DEMOS.find((d) => d.id === b.dataset.demo))]);
-});
+window.addEventListener('paste', (e) => { if (e.clipboardData?.files?.length) { showTab('scan'); scanInputs([...e.clipboardData.files]); } });
 
 // ---------- แท็บ ----------
 function showTab(name) {
