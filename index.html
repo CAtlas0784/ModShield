@@ -4,57 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="ModShield ตรวจไฟล์ mod / patch / DLL ก่อนรัน วิเคราะห์ในเบราว์เซอร์ ไฟล์ไม่ถูกส่งออกจากเครื่อง">
+<meta name="theme-color" content="#0b1020">
 <title>ModShield — ตรวจไฟล์ mod ก่อนรัน</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="dropveil" class="veil hidden" aria-hidden="true"><div>⬇️<b>ปล่อยไฟล์ตรงนี้ได้เลย</b><span>ตรวจได้ทีละหลายไฟล์</span></div></div>
+
 <div class="wrap">
-  <header>
-    <h1>🛡️ ModShield</h1>
-    <p>ตรวจไฟล์ mod / patch / DLL ก่อนรัน พร้อมคะแนนความเสี่ยงและเหตุผลที่อ่านเข้าใจง่าย</p>
-    <span class="badge">🔒 วิเคราะห์ในเบราว์เซอร์ทั้งหมด ไฟล์ไม่ถูกส่งออกจากเครื่อง</span>
+  <header class="hero">
+    <div class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true">🛡️</span> ModShield</div>
+      <button id="theme" class="ghost" aria-label="สลับโหมดสว่าง/มืด" title="สลับโหมดสว่าง/มืด">🌓</button>
+    </div>
+    <h1>ไฟล์ mod นี้ <span class="grad">ปลอดภัยไหม?</span></h1>
+    <p class="lead">ลากไฟล์มาวางเพื่อดูคะแนนความเสี่ยง 0–100 พร้อมเหตุผลที่อ่านเข้าใจ ก่อนที่คุณจะกดรัน</p>
+    <div class="chips">
+      <span class="chip">🔒 ประมวลผลในเครื่องคุณ ไฟล์ไม่ถูกอัปโหลด</span>
+      <span class="chip">⚡ ตรวจเสร็จในเสี้ยววินาที</span>
+      <span class="chip">📄 ดาวน์โหลดรายงานได้</span>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-scan" aria-selected="true" class="tab on">🔍 ตรวจไฟล์</button>
-    <button role="tab" id="tab-watch" aria-selected="false" class="tab">📁 เฝ้าโฟลเดอร์</button>
+  <nav class="tabs" role="tablist" aria-label="โหมดใช้งาน">
+    <button role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" class="tab on">🔍 ตรวจไฟล์</button>
+    <button role="tab" id="tab-watch" aria-selected="false" aria-controls="panel-watch" class="tab">📁 เฝ้าโฟลเดอร์</button>
   </nav>
 
-  <section id="panel-watch" class="hidden">
+  <main id="panel-scan" role="tabpanel">
+    <div id="drop" class="drop" role="button" tabindex="0" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
+      <div class="drop-ico" aria-hidden="true">📂</div>
+      <div class="drop-title">ลากไฟล์มาวางที่นี่</div>
+      <div class="drop-sub">หรือ <u>กดเพื่อเลือกไฟล์</u> · วางจากคลิปบอร์ดด้วย Ctrl+V ก็ได้ · เลือกหลายไฟล์พร้อมกันได้</div>
+      <input type="file" id="file" multiple hidden>
+    </div>
+
+    <div class="demos">
+      <div class="demos-h">ยังไม่มีไฟล์ในมือ? ลองไฟล์ตัวอย่าง <small>(สร้างในเบราว์เซอร์ ปลอดภัย ไม่มีโค้ดทำงานจริง)</small></div>
+      <div id="demolist" class="demolist"></div>
+    </div>
+
+    <section id="board" class="board hidden" aria-live="polite">
+      <div class="sumbar">
+        <div class="stat"><b id="n-all">0</b><span>ตรวจแล้ว</span></div>
+        <div class="stat s-danger"><b id="n-danger">0</b><span>อันตราย/เสี่ยงสูง</span></div>
+        <div class="stat s-warn"><b id="n-warn">0</b><span>น่าสงสัย</span></div>
+        <div class="stat s-ok"><b id="n-ok">0</b><span>เสี่ยงต่ำ/ปลอดภัย</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="กรองผล">
+          <button class="fl on" data-f="all">ทั้งหมด</button>
+          <button class="fl" data-f="danger">เสี่ยง</button>
+          <button class="fl" data-f="warn">น่าสงสัย</button>
+          <button class="fl" data-f="ok">ปกติ</button>
+        </div>
+        <button id="clear" class="ghost">🗑 ล้างผล</button>
+      </div>
+      <div id="results"></div>
+    </section>
+
+    <div id="how" class="how">
+      <div><i>1</i><b>เลือกไฟล์</b><span>ลากวาง กดเลือก หรือลองไฟล์ตัวอย่างด้านบน</span></div>
+      <div><i>2</i><b>วิเคราะห์ในเครื่อง</b><span>SHA-256, โครงสร้าง PE, API น่าสงสัย, entropy, pattern</span></div>
+      <div><i>3</i><b>อ่านผล</b><span>คะแนน 0–100 พร้อมเหตุผลทีละข้อ และคำแนะนำว่าควรทำอะไรต่อ</span></div>
+    </div>
+  </main>
+
+  <section id="panel-watch" role="tabpanel" class="hidden">
     <div class="card">
-      <h3>Integrity monitor — ดูว่ามีไฟล์ในโฟลเดอร์เกม/mod ถูกแก้ ถูกเพิ่ม หรือหายไปหรือไม่</h3>
-      <p class="meta">เลือกโฟลเดอร์ ระบบจะบันทึก snapshot (SHA-256 ของทุกไฟล์) ไว้ในเบราว์เซอร์นี้ ครั้งต่อไปที่เลือกโฟลเดอร์เดิมจะเทียบกับ snapshot ก่อนหน้า ข้อมูลไม่ถูกส่งออกจากเครื่อง</p>
+      <h2 class="h2">📁 Integrity monitor</h2>
+      <p class="muted">เลือกโฟลเดอร์เกม/mod ระบบจะบันทึก snapshot (SHA-256 ของทุกไฟล์) ไว้ในเบราว์เซอร์นี้ ครั้งต่อไปที่เลือกโฟลเดอร์เดิมจะบอกว่าไฟล์ไหน <b>ถูกแก้ / เพิ่มใหม่ / หายไป</b> ข้อมูลไม่ถูกส่งออกจากเครื่อง</p>
       <div class="actions"><button class="primary" id="pick">📂 เลือกโฟลเดอร์</button></div>
-      <input type="file" id="dirfallback" webkitdirectory class="hidden">
-      <p class="meta" id="browsernote"></p>
+      <input type="file" id="dirfallback" webkitdirectory hidden>
+      <p class="muted" id="browsernote"></p>
     </div>
     <div id="watchresult" aria-live="polite"></div>
   </section>
 
-  <main id="panel-scan">
-    <label id="drop" tabindex="0" for="file" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
-      <div class="big">📂</div>
-      <p><b>ลากไฟล์มาวางที่นี่</b> หรือแตะเพื่อเลือกไฟล์</p>
-      <small>รองรับ .exe .dll .asi และไฟล์อื่นๆ (ตรวจ hash และ pattern ได้ทุกชนิด)</small>
-      <input type="file" id="file">
-    </label>
-
-    <div id="loading" class="spinner hidden">⏳ กำลังวิเคราะห์…</div>
-    <div id="result" aria-live="polite"></div>
-
-    <div id="intro">
-      <div class="how">
-        <div><b>1. เลือกไฟล์</b>ลากวางหรือเลือกไฟล์ mod ที่โหลดมา</div>
-        <div><b>2. วิเคราะห์ในเครื่อง</b>คำนวณ hash, อ่านโครงสร้าง PE, ตรวจ API และ pattern</div>
-        <div><b>3. อ่านผล</b>คะแนน 0–100 พร้อมเหตุผล และดาวน์โหลดรายงาน HTML ได้</div>
-      </div>
-    </div>
-  </main>
-
-  <p class="notice" style="margin-top:1.2rem">⚠️ ข้อจำกัด: ModShield ประเมินความเสี่ยงจากกฎง่ายๆ ไม่ใช่ antivirus ผล "เสี่ยงต่ำ" ไม่ได้แปลว่าปลอดภัย 100% และไฟล์ที่ทำงานถูกต้องบางตัว (เช่น เครื่องมือ mod ที่ฉีดโค้ด) อาจได้คะแนนสูงโดยไม่เป็นอันตราย</p>
-  <footer>ModShield · โปรเจกต์พอร์ตฟอลิโอ · ซอร์สโค้ดอยู่ใน repo นี้</footer>
+  <p class="notice">⚠️ ModShield ประเมินความเสี่ยงจากกฎง่ายๆ ไม่ใช่ antivirus ผล "เสี่ยงต่ำ" ไม่ได้แปลว่าปลอดภัย 100% และเครื่องมือ mod ที่ฉีดโค้ดโดยชอบธรรมอาจได้คะแนนสูงโดยไม่เป็นอันตราย</p>
+  <footer>ModShield · โอเพนซอร์ส · ประมวลผลในเบราว์เซอร์ทั้งหมด</footer>
 </div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

@@ -1,3 +1,10 @@
 {
-  "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f": { "status": "malicious", "name": "EICAR test file" }
+  "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f": {
+    "status": "malicious",
+    "name": "EICAR test file"
+  },
+  "dd174ebfe7cd22bf551820871224f912f9eca87b8076ccdf8c1ea64cfdf906dd": {
+    "status": "malicious",
+    "name": "ModShield demo (ไฟล์จำลอง ไม่อันตรายจริง)"
+  }
 }
