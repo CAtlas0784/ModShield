@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ModShield ตรวจไฟล์ mod / patch / DLL ก่อนรัน วิเคราะห์ในเบราว์เซอร์ ไฟล์ไม่ถูกส่งออกจากเครื่อง">
+<title>ModShield — ตรวจไฟล์ mod ก่อนรัน</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🛡️ ModShield</h1>
+    <p>ตรวจไฟล์ mod / patch / DLL ก่อนรัน พร้อมคะแนนความเสี่ยงและเหตุผลที่อ่านเข้าใจง่าย</p>
+    <span class="badge">🔒 วิเคราะห์ในเบราว์เซอร์ทั้งหมด ไฟล์ไม่ถูกส่งออกจากเครื่อง</span>
+  </header>
+
+  <main>
+    <label id="drop" tabindex="0" for="file" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
+      <div class="big">📂</div>
+      <p><b>ลากไฟล์มาวางที่นี่</b> หรือแตะเพื่อเลือกไฟล์</p>
+      <small>รองรับ .exe .dll .asi และไฟล์อื่นๆ (ตรวจ hash และ pattern ได้ทุกชนิด)</small>
+      <input type="file" id="file">
+    </label>
+
+    <div id="loading" class="spinner hidden">⏳ กำลังวิเคราะห์…</div>
+    <div id="result" aria-live="polite"></div>
+
+    <div id="intro">
+      <div class="how">
+        <div><b>1. เลือกไฟล์</b>ลากวางหรือเลือกไฟล์ mod ที่โหลดมา</div>
+        <div><b>2. วิเคราะห์ในเครื่อง</b>คำนวณ hash, อ่านโครงสร้าง PE, ตรวจ API และ pattern</div>
+        <div><b>3. อ่านผล</b>คะแนน 0–100 พร้อมเหตุผล และดาวน์โหลดรายงาน HTML ได้</div>
+      </div>
+    </div>
+  </main>
+
+  <p class="notice" style="margin-top:1.2rem">⚠️ ข้อจำกัด: ModShield ประเมินความเสี่ยงจากกฎง่ายๆ ไม่ใช่ antivirus ผล "เสี่ยงต่ำ" ไม่ได้แปลว่าปลอดภัย 100% และไฟล์ที่ทำงานถูกต้องบางตัว (เช่น เครื่องมือ mod ที่ฉีดโค้ด) อาจได้คะแนนสูงโดยไม่เป็นอันตราย</p>
+  <footer>ModShield · โปรเจกต์พอร์ตฟอลิโอ · ซอร์สโค้ดอยู่ใน repo นี้</footer>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
