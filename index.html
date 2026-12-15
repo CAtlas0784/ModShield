@@ -3,88 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ModShield ตรวจไฟล์ mod / patch / DLL ก่อนรัน วิเคราะห์ในเบราว์เซอร์ ไฟล์ไม่ถูกส่งออกจากเครื่อง">
-<meta name="theme-color" content="#0b1020">
-<title>ModShield — ตรวจไฟล์ mod ก่อนรัน</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<meta name="description" content="ModShield อ่านโครงสร้างไฟล์ mod, patch และ DLL ในเบราว์เซอร์ แล้วบอกว่าทำไมถึงน่าสงสัย ไฟล์ไม่ออกจากเครื่องคุณ">
+<title>ModShield — ดูข้างในไฟล์ก่อนกดรัน</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2314201C'/><rect x='5' y='9' width='3' height='14' fill='%23E3EAE0'/><rect x='10' y='13' width='3' height='10' fill='%23E3EAE0'/><rect x='15' y='6' width='3' height='17' fill='%23E3EAE0'/><rect x='20' y='11' width='3' height='12' fill='%23B3202A'/><rect x='25' y='15' width='3' height='8' fill='%23B3202A'/></svg>">
+<link rel="preload" href="fonts/IBMPlexSansThai-400-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
-<div id="dropveil" class="veil hidden" aria-hidden="true"><div>⬇️<b>ปล่อยไฟล์ตรงนี้ได้เลย</b><span>ตรวจได้ทีละหลายไฟล์</span></div></div>
+<div id="veil" class="veil" hidden>วางไฟล์ได้เลย</div>
 
-<div class="wrap">
-  <header class="hero">
-    <div class="topbar">
-      <div class="brand"><span class="logo" aria-hidden="true">🛡️</span> ModShield</div>
-      <button id="theme" class="ghost" aria-label="สลับโหมดสว่าง/มืด" title="สลับโหมดสว่าง/มืด">🌓</button>
-    </div>
-    <h1>ไฟล์ mod นี้ <span class="grad">ปลอดภัยไหม?</span></h1>
-    <p class="lead">ลากไฟล์มาวางเพื่อดูคะแนนความเสี่ยง 0–100 พร้อมเหตุผลที่อ่านเข้าใจ ก่อนที่คุณจะกดรัน</p>
-    <div class="chips">
-      <span class="chip">🔒 ประมวลผลในเครื่องคุณ ไฟล์ไม่ถูกอัปโหลด</span>
-      <span class="chip">⚡ ตรวจเสร็จในเสี้ยววินาที</span>
-      <span class="chip">📄 ดาวน์โหลดรายงานได้</span>
-    </div>
+<div class="page">
+  <header class="top">
+    <a class="mark" href="./">ModShield</a>
+    <nav class="tabs" role="tablist" aria-label="โหมดใช้งาน">
+      <button role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan">ตรวจไฟล์</button>
+      <button role="tab" id="tab-watch" aria-selected="false" aria-controls="panel-watch">เฝ้าโฟลเดอร์</button>
+    </nav>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="โหมดใช้งาน">
-    <button role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" class="tab on">🔍 ตรวจไฟล์</button>
-    <button role="tab" id="tab-watch" aria-selected="false" aria-controls="panel-watch" class="tab">📁 เฝ้าโฟลเดอร์</button>
-  </nav>
+  <main id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
+    <h1>ดูข้างในไฟล์ก่อนกดรัน</h1>
+    <p class="lead">วางไฟล์ mod, patch หรือ DLL ระบบจะอ่านโครงสร้างและบอกว่าทำไมถึงน่าสงสัย ทุกอย่างทำงานในเบราว์เซอร์ ไฟล์ไม่ออกจากเครื่องคุณ</p>
 
-  <main id="panel-scan" role="tabpanel">
-    <div id="drop" class="drop" role="button" tabindex="0" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
-      <div class="drop-ico" aria-hidden="true">📂</div>
-      <div class="drop-title">ลากไฟล์มาวางที่นี่</div>
-      <div class="drop-sub">หรือ <u>กดเพื่อเลือกไฟล์</u> · วางจากคลิปบอร์ดด้วย Ctrl+V ก็ได้ · เลือกหลายไฟล์พร้อมกันได้</div>
+    <div id="drop" class="inst" role="button" tabindex="0" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
+      <div class="inst-bars" aria-hidden="true"></div>
+      <p class="inst-t">วางไฟล์ที่นี่ หรือกดเพื่อเลือก</p>
+      <p class="inst-s">เลือกได้หลายไฟล์ · วางจากคลิปบอร์ดด้วย Ctrl+V ได้</p>
       <input type="file" id="file" multiple hidden>
     </div>
 
-    <div class="demos">
-      <div class="demos-h">ยังไม่มีไฟล์ในมือ? ลองไฟล์ตัวอย่าง <small>(สร้างในเบราว์เซอร์ ปลอดภัย ไม่มีโค้ดทำงานจริง)</small></div>
-      <div id="demolist" class="demolist"></div>
-    </div>
+    <section class="samples" aria-labelledby="samples-h">
+      <h2 id="samples-h">ยังไม่มีไฟล์ให้ลอง</h2>
+      <p class="muted">ไฟล์ตัวอย่างเหล่านี้สร้างในเบราว์เซอร์ทันทีที่กด ไม่มีโค้ดทำงานจริง มีแค่ชื่อ API ที่ไฟล์จริงแบบนั้นจะเรียก</p>
+      <ul id="demolist" class="demolist"></ul>
+    </section>
 
-    <section id="board" class="board hidden" aria-live="polite">
-      <div class="sumbar">
-        <div class="stat"><b id="n-all">0</b><span>ตรวจแล้ว</span></div>
-        <div class="stat s-danger"><b id="n-danger">0</b><span>อันตราย/เสี่ยงสูง</span></div>
-        <div class="stat s-warn"><b id="n-warn">0</b><span>น่าสงสัย</span></div>
-        <div class="stat s-ok"><b id="n-ok">0</b><span>เสี่ยงต่ำ/ปลอดภัย</span></div>
-      </div>
-      <div class="toolbar">
-        <div class="filters" role="group" aria-label="กรองผล">
-          <button class="fl on" data-f="all">ทั้งหมด</button>
-          <button class="fl" data-f="danger">เสี่ยง</button>
-          <button class="fl" data-f="warn">น่าสงสัย</button>
-          <button class="fl" data-f="ok">ปกติ</button>
+    <section id="board" class="board" hidden aria-live="polite">
+      <div class="board-h">
+        <p id="summary" class="summary"></p>
+        <div class="board-tools">
+          <div class="filters" role="group" aria-label="กรองผล">
+            <button class="fl" data-f="all" aria-pressed="true">ทั้งหมด</button>
+            <button class="fl" data-f="danger" aria-pressed="false">เสี่ยง</button>
+            <button class="fl" data-f="warn" aria-pressed="false">น่าสงสัย</button>
+            <button class="fl" data-f="ok" aria-pressed="false">ปกติ</button>
+          </div>
+          <button id="clear" class="link">ล้างผลทั้งหมด</button>
         </div>
-        <button id="clear" class="ghost">🗑 ล้างผล</button>
       </div>
       <div id="results"></div>
     </section>
-
-    <div id="how" class="how">
-      <div><i>1</i><b>เลือกไฟล์</b><span>ลากวาง กดเลือก หรือลองไฟล์ตัวอย่างด้านบน</span></div>
-      <div><i>2</i><b>วิเคราะห์ในเครื่อง</b><span>SHA-256, โครงสร้าง PE, API น่าสงสัย, entropy, pattern</span></div>
-      <div><i>3</i><b>อ่านผล</b><span>คะแนน 0–100 พร้อมเหตุผลทีละข้อ และคำแนะนำว่าควรทำอะไรต่อ</span></div>
-    </div>
   </main>
 
-  <section id="panel-watch" role="tabpanel" class="hidden">
-    <div class="card">
-      <h2 class="h2">📁 Integrity monitor</h2>
-      <p class="muted">เลือกโฟลเดอร์เกม/mod ระบบจะบันทึก snapshot (SHA-256 ของทุกไฟล์) ไว้ในเบราว์เซอร์นี้ ครั้งต่อไปที่เลือกโฟลเดอร์เดิมจะบอกว่าไฟล์ไหน <b>ถูกแก้ / เพิ่มใหม่ / หายไป</b> ข้อมูลไม่ถูกส่งออกจากเครื่อง</p>
-      <div class="actions"><button class="primary" id="pick">📂 เลือกโฟลเดอร์</button></div>
-      <input type="file" id="dirfallback" webkitdirectory hidden>
-      <p class="muted" id="browsernote"></p>
-    </div>
+  <section id="panel-watch" role="tabpanel" aria-labelledby="tab-watch" hidden>
+    <h1>เฝ้าโฟลเดอร์</h1>
+    <p class="lead">เลือกโฟลเดอร์เกมหรือ mod ระบบจะจำ SHA-256 ของทุกไฟล์ไว้ในเบราว์เซอร์นี้ ครั้งต่อไปที่เลือกโฟลเดอร์เดิม จะบอกว่าไฟล์ไหนถูกแก้ ถูกเพิ่ม หรือหายไป</p>
+    <div class="actions"><button class="btn" id="pick">เลือกโฟลเดอร์</button></div>
+    <input type="file" id="dirfallback" webkitdirectory hidden>
+    <p class="muted" id="browsernote"></p>
     <div id="watchresult" aria-live="polite"></div>
   </section>
 
-  <p class="notice">⚠️ ModShield ประเมินความเสี่ยงจากกฎง่ายๆ ไม่ใช่ antivirus ผล "เสี่ยงต่ำ" ไม่ได้แปลว่าปลอดภัย 100% และเครื่องมือ mod ที่ฉีดโค้ดโดยชอบธรรมอาจได้คะแนนสูงโดยไม่เป็นอันตราย</p>
-  <footer>ModShield · โอเพนซอร์ส · ประมวลผลในเบราว์เซอร์ทั้งหมด</footer>
+  <footer class="foot">
+    <p>ModShield ประเมินจากชื่อ API, entropy และข้อความในไฟล์ ไม่ใช่ antivirus ผล "เสี่ยงต่ำ" ไม่ได้แปลว่าปลอดภัย และเครื่องมือ mod ที่ฉีดโค้ดโดยชอบธรรมอาจได้คะแนนสูงโดยไม่เป็นอันตราย</p>
+  </footer>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <script type="module" src="src/app.js"></script>
