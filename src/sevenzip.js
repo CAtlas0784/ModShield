@@ -262,7 +262,9 @@ export async function read7z(blob, limits = ZIP_LIMITS) {
     if (wanted(f.name, 0)) take(f.name, new Uint8Array(0)); else filtered.set(extOf(f.name), (filtered.get(extOf(f.name)) || 0) + 1);
   }
   const byFolder = new Map(); for (const q of queue) (byFolder.get(q.folder) || byFolder.set(q.folder, []).get(q.folder)).push(q);
+  let folderNo = 0;
   for (const [fIdx, qs] of byFolder) {
+    limits.progress?.(folderNo++ / byFolder.size);
     const want = [];
     for (const q of qs) {
       const path = files[q.idx].name.replace(/\\/g, '/');

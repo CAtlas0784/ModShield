@@ -195,6 +195,7 @@ export async function readRar(blob, limits = ZIP_LIMITS) {
   const files = list.filter((f) => !f.dir);
   let budget = limits.maxTotalBytes, broken = null;
   for (let i = 0; i < files.length; i++) {
+    limits.progress?.(i / files.length);
     const f = files[i], path = f.name;
     const wanted = !f.link && (!limits.select || limits.select(path, f.unp, files.length));
     const nextNeeds = files[i + 1]?.solid && files[i + 1].method > 0; // ไฟล์ถัดไปต่อสถานะ solid ต้องถอดไฟล์นี้ด้วย

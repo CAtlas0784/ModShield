@@ -113,7 +113,39 @@ function applyFilter() {
   document.querySelectorAll('.fl').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === filter));
 }
 
-// รับไฟล์/โฟลเดอร์/ZIP ทุกแบบ แล้วแตก ZIP ก่อนส่งเข้าตรวจ
+// ---------- แถบสถานะตอนอ่าน/แตก archive ----------
+let busy = 0;
+function setStatus(label, frac) {
+  const el = $('status'); el.hidden = false;
+  $('st-t').textContent = label;
+  const bar = $('st-b'), known = typeof frac === 'number' && isFinite(frac);
+  bar.classList.toggle('ind', !known);
+  bar.style.width = known ? Math.max(2, Math.min(100, frac * 100)) + '%' : '';
+  $('st-p').textContent = known ? Math.round(frac * 100) + '%' : '';
+}
+const endStatus = () => { if (--busy <= 0) { busy = 0; $('status').hidden = true; } };
+
+// แตกใน Web Worker เพื่อไม่ให้หน้าเว็บค้าง ; ถ้า worker ใช้ไม่ได้ค่อยถอยไปทำบน main thread
+function expandInWorker(files) {
+  return new Promise((resolve, reject) => {
+    let w;
+    try { w = new Worker(new URL('./archive.worker.js', import.meta.url), { type: 'module' }); }
+    catch (e) { e.workerFailed = true; reject(e); return; }
+    w.onmessage = ({ data: m }) => {
+      if (m.t === 'p') { setStatus(m.label, m.frac); return; }
+      w.terminate();
+      if (m.t === 'done') resolve({ files: m.files, notes: m.notes }); else reject(new Error(m.message));
+    };
+    w.onerror = (ev) => { w.terminate(); const e = new Error(ev.message || 'worker ใช้ไม่ได้'); e.workerFailed = true; reject(e); };
+    w.postMessage({ id: 1, files });
+  });
+}
+async function expand(files) {
+  try { return await expandInWorker(files); }
+  catch (e) { if (!e.workerFailed) throw e; return expandZips(files); }
+}
+
+// รับไฟล์/โฟลเดอร์/archive ทุกแบบ แล้วแตก archive ก่อนส่งเข้าตรวจ
 async function scanInputs(filesPromise) {
   let list, notes = [];
   const showNotes = (items) => {
@@ -121,10 +153,12 @@ async function scanInputs(filesPromise) {
     el.innerHTML = items.length ? `<b>ข้าม ${items.length} รายการ</b><ul>${items.slice(0, 30).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>${items.length > 30 ? `<p class="muted">…และอีก ${items.length - 30} รายการ</p>` : ''}` : '';
   };
   showNotes([]);
+  busy++; setStatus('กำลังอ่านรายการไฟล์…', null);
   try {
-    const got = await expandZips(await filesPromise);
+    const got = await expand(await filesPromise);
     list = got.files; notes = got.notes;
   } catch (e) { showNotes(['อ่านไม่สำเร็จ: ' + e.message]); return; }
+  finally { endStatus(); }
   if (notes.length) showNotes(notes);
   if (!list.length) { if (!notes.length) showNotes(['ไม่พบไฟล์ให้ตรวจ (เบราว์เซอร์ไม่ส่งไฟล์มา)']); return; }
   if (list.length > 1) toast(`พบ ${list.length} ไฟล์ กำลังตรวจ`);

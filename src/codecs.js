@@ -2,6 +2,8 @@
 // ทุกตัวรับ Uint8Array คืน Uint8Array และมีเพดานขนาดหลังแตก (cap) กัน zip bomb
 
 const TOO_BIG = 'ขนาดหลังแตกเกินเพดาน';
+// ตัวรายงานความคืบหน้า (ตั้งโดย archive.js ตอนรันใน worker): (ไบต์ที่ถอดแล้ว, ไบต์ทั้งหมด)
+export const hooks = { progress: null };
 const TRUNC = 'ข้อมูลถูกตัดท้ายหรือเสียหาย';
 
 class Sink {
@@ -223,7 +225,7 @@ export function bunzip2(src, cap) {
 // LZMA2 เรียก run() หลายรอบโดยคงสถานะ/probs ไว้ตามบิตควบคุมของแต่ละ chunk
 export function makeLzma(out) {
   let lc = 0, lp = 0, pb = 0, lit, ip = 0, src, range = 0, code = 0;
-  let pos = 0, base = 0, state = 0, rep0 = 0, rep1 = 0, rep2 = 0, rep3 = 0;
+  let pos = 0, base = 0, state = 0, rep0 = 0, rep1 = 0, rep2 = 0, rep3 = 0, reported = 0;
   const P = (n) => new Uint16Array(n).fill(1024);
   const isMatch = P(192), isRep = P(12), isRepG0 = P(12), isRepG1 = P(12), isRepG2 = P(12), isRep0Long = P(192);
   const posSlot = P(256), posSpec = P(115), alignP = P(16), lenC = P(130 + 128 + 256), repLenC = P(130 + 128 + 256);
@@ -264,6 +266,7 @@ export function makeLzma(out) {
       for (let i = 0; i < 4; i++) code = ((code << 8) | nextByte()) >>> 0;
       const pbMask = (1 << pb) - 1, lpMask = (1 << lp) - 1;
       while (pos < outEnd) {
+        if (pos - reported > 1048576) { reported = pos; hooks.progress?.(pos, out.length); }
         const rp = pos - base, ps = rp & pbMask;
         if (!bit(isMatch, (state << 4) + ps)) {
           const prevB = rp ? out[pos - 1] : 0;

@@ -58,6 +58,7 @@ export async function readZip(blob, limits = ZIP_LIMITS) {
   const entries = [], skipped = [], filtered = new Map();
   let p = 0, budget = limits.maxTotalBytes;
   for (let n = 0; n < count; n++) {
+    if (!(n & 31)) limits.progress?.(n / count);
     if (p + 46 > cdSize || cd.getUint32(p, true) !== 0x02014b50) throw new Error('central directory เสียหาย');
     const flags = cd.getUint16(p + 8, true), method = cd.getUint16(p + 10, true);
     let csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true), lho = cd.getUint32(p + 42, true);

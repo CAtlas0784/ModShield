@@ -1,7 +1,7 @@
 // ตรวจชนิดไฟล์จาก magic bytes (ไม่ดูนามสกุล: .jar/.apk/.nupkg ก็คือ ZIP) แล้วแตกเป็นไฟล์ย่อย
 // รองรับ: ZIP (ทุกวิธีบีบอัด, ZIP64), tar, gzip, bzip2 และซ้อนกัน เช่น .tar.gz / .tar.bz2 / ZIP ใน ZIP
 import { readZip, ZIP_LIMITS } from './zip.js';
-import { inflateStream, bunzip2 } from './codecs.js';
+import { inflateStream, bunzip2, hooks } from './codecs.js';
 import { read7z } from './sevenzip.js';
 import { readRar } from './rar.js';
 
@@ -41,6 +41,7 @@ export async function readTar(blob, limits = ZIP_LIMITS) {
   const entries = [], skipped = [], filtered = new Map();
   let off = 0, longName = null, paxPath = null, budget = limits.maxTotalBytes;
   while (off + 512 <= blob.size) {
+    limits.progress?.(off / blob.size);
     const h = new Uint8Array(await blob.slice(off, off + 512).arrayBuffer());
     if (h.every((b) => b === 0)) break;
     const size = octal(h, 124, 12), type = String.fromCharCode(h[156] || 0x30);
@@ -86,11 +87,15 @@ async function open(file, kind, depth, limits) {
 }
 
 // files -> { files, notes } ; archive ถูกแตกซ้อนได้ลึก MAX_DEPTH ชั้น
-export async function expandArchives(files, limits = ZIP_LIMITS) {
-  const out = [], notes = [];
+// onProgress({ label, frac }) : frac 0..1 หรือ null ถ้าไม่ทราบสัดส่วน (เรียกบ่อยได้ ผู้เรียกควร throttle เอง)
+export async function expandArchives(files, baseLimits = ZIP_LIMITS, onProgress = null) {
+  const out = [], notes = []; let cur = '';
+  const limits = onProgress ? { ...baseLimits, progress: (frac) => onProgress({ label: cur, frac }) } : baseLimits;
+  hooks.progress = onProgress ? (p, t) => onProgress({ label: cur, frac: p / t }) : null;
   const visit = async (file, label, depth) => {
     const kind = await sniff(file);
     if (!kind || depth >= MAX_DEPTH) { out.push(label === file.name ? file : named(file, label)); return; }
+    cur = `กำลังแตก ${label}`; onProgress?.({ label: cur, frac: null });
     try {
       const res = await open(file, kind, depth, limits);
       const byReason = new Map(); // เหตุผลเดียวกันหลายไฟล์ -> รวมเป็นบรรทัดเดียว
@@ -105,6 +110,6 @@ export async function expandArchives(files, limits = ZIP_LIMITS) {
       notes.push(`${label}: ${e.message}`);
     }
   };
-  for (const f of files) await visit(f, f.name, 0);
+  try { for (const f of files) await visit(f, f.name, 0); } finally { hooks.progress = null; }
   return { files: out.slice(0, limits.maxEntries), notes };
 }

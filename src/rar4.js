@@ -204,6 +204,7 @@ export async function readRar4(blob, limits = ZIP_LIMITS) {
   const extOf = (p) => (/\.[^./]+$/.exec(p)?.[0] || '(ไม่มีนามสกุล)').toLowerCase();
   let budget = limits.maxTotalBytes;
   for (let i = 0; i < list.length; i++) {
+    limits.progress?.(i / list.length);
     const f = list[i], path = f.name, skip = (r) => skipped.push({ path, reason: r });
     const wanted = !limits.select || limits.select(path, f.unp, list.length), nextNeeds = list[i + 1]?.solid && list[i + 1].method !== 0x30;
     if (!wanted && !nextNeeds) { filtered.set(extOf(path), (filtered.get(extOf(path)) || 0) + 1); if (!f.solid) st.reset(); continue; }
