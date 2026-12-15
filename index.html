@@ -16,7 +16,23 @@
     <span class="badge">🔒 วิเคราะห์ในเบราว์เซอร์ทั้งหมด ไฟล์ไม่ถูกส่งออกจากเครื่อง</span>
   </header>
 
-  <main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-scan" aria-selected="true" class="tab on">🔍 ตรวจไฟล์</button>
+    <button role="tab" id="tab-watch" aria-selected="false" class="tab">📁 เฝ้าโฟลเดอร์</button>
+  </nav>
+
+  <section id="panel-watch" class="hidden">
+    <div class="card">
+      <h3>Integrity monitor — ดูว่ามีไฟล์ในโฟลเดอร์เกม/mod ถูกแก้ ถูกเพิ่ม หรือหายไปหรือไม่</h3>
+      <p class="meta">เลือกโฟลเดอร์ ระบบจะบันทึก snapshot (SHA-256 ของทุกไฟล์) ไว้ในเบราว์เซอร์นี้ ครั้งต่อไปที่เลือกโฟลเดอร์เดิมจะเทียบกับ snapshot ก่อนหน้า ข้อมูลไม่ถูกส่งออกจากเครื่อง</p>
+      <div class="actions"><button class="primary" id="pick">📂 เลือกโฟลเดอร์</button></div>
+      <input type="file" id="dirfallback" webkitdirectory class="hidden">
+      <p class="meta" id="browsernote"></p>
+    </div>
+    <div id="watchresult" aria-live="polite"></div>
+  </section>
+
+  <main id="panel-scan">
     <label id="drop" tabindex="0" for="file" aria-label="เลือกหรือวางไฟล์เพื่อตรวจสอบ">
       <div class="big">📂</div>
       <p><b>ลากไฟล์มาวางที่นี่</b> หรือแตะเพื่อเลือกไฟล์</p>

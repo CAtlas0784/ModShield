@@ -1,6 +1,7 @@
 import { parsePE } from './pe.js';
 import { scanRules } from './rules.js';
 import { scoreFile, LEVEL_TEXT } from './score.js';
+import { takeSnapshot, diffSnapshots, pickFolder, supportsDirPicker } from './integrity.js';
 
 const $ = (id) => document.getElementById(id);
 let db = {};
@@ -82,3 +83,54 @@ drop.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) analyze(e.da
 drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => e.preventDefault());
+
+// ---------- แท็บ ----------
+function showTab(name) {
+  const scan = name === 'scan';
+  $('panel-scan').classList.toggle('hidden', !scan);
+  $('panel-watch').classList.toggle('hidden', scan);
+  $('tab-scan').classList.toggle('on', scan); $('tab-watch').classList.toggle('on', !scan);
+  $('tab-scan').setAttribute('aria-selected', scan); $('tab-watch').setAttribute('aria-selected', !scan);
+}
+$('tab-scan').onclick = () => showTab('scan');
+$('tab-watch').onclick = () => showTab('watch');
+$('browsernote').textContent = supportsDirPicker() ? '' : 'เบราว์เซอร์นี้ไม่รองรับ File System Access API จะใช้การเลือกโฟลเดอร์แบบทั่วไปแทน (Chrome/Edge ใช้งานได้ลื่นกว่า)';
+
+// ---------- Integrity monitor ----------
+const KEY = (n) => 'modshield:snap:' + n;
+const isExec = (p) => /\.(exe|dll|asi|sys|bat|cmd|ps1|jar)$/i.test(p);
+const list = (cls, sign, items) => items.length ? `<ul class="diff-list ${cls}">${items.map((x) => `<li>${sign} ${esc(x.path)}${isExec(x.path) ? ' ⚠️' : ''}</li>`).join('')}</ul>` : '<p class="meta">ไม่มี</p>';
+
+async function watch() {
+  const out = $('watchresult');
+  try {
+    const { name, entries } = await pickFolder($('dirfallback'));
+    if (!entries.length) { out.innerHTML = '<p class="notice">โฟลเดอร์ว่าง</p>'; return; }
+    out.innerHTML = `<div class="spinner">⏳ กำลังคำนวณ hash ${entries.length} ไฟล์… <span id="prog"></span></div>`;
+    const snap = await takeSnapshot(entries, name, (i, n) => { $('prog').textContent = `${i}/${n}`; });
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(KEY(name))); } catch { /* ไม่มี snapshot เดิม */ }
+    const save = () => { try { localStorage.setItem(KEY(name), JSON.stringify(snap)); return true; } catch { return false; } };
+    if (!prev) {
+      const ok = save();
+      out.innerHTML = `<div class="card"><h3>บันทึก snapshot แรกของ “${esc(name)}” แล้ว</h3><p>${snap.files.length} ไฟล์ ${ok ? '— เลือกโฟลเดอร์นี้อีกครั้งภายหลังเพื่อตรวจว่ามีอะไรเปลี่ยน' : '— พื้นที่เก็บของเบราว์เซอร์เต็ม บันทึกไม่ได้'}</p></div>`;
+      return;
+    }
+    const d = diffSnapshots(prev, snap);
+    const clean = !d.added.length && !d.removed.length && !d.changed.length;
+    out.innerHTML = `<div class="card"><h3>เทียบกับ snapshot เมื่อ ${new Date(prev.takenAt).toLocaleString('th-TH')} · “${esc(name)}”</h3>
+      <p><span class="stat diff-chg">แก้ไข ${d.changed.length}</span><span class="stat diff-add">เพิ่ม ${d.added.length}</span><span class="stat diff-del">หาย ${d.removed.length}</span><span class="stat">เหมือนเดิม ${d.unchanged}</span></p>
+      ${clean ? '<p class="meta">✅ ไม่มีไฟล์ใดเปลี่ยนแปลง</p>' : ''}</div>
+      ${clean ? '' : `<div class="card"><h3>ไฟล์ที่ถูกแก้ไข</h3>${list('diff-chg', '~', d.changed)}<h3 style="margin-top:1rem">ไฟล์ที่เพิ่มใหม่</h3>${list('diff-add', '+', d.added)}<h3 style="margin-top:1rem">ไฟล์ที่หายไป</h3>${list('diff-del', '−', d.removed)}<p class="meta">⚠️ = ไฟล์ที่รันได้ ควรนำไปตรวจในแท็บ “ตรวจไฟล์” ถ้าไม่ได้เป็นคนเปลี่ยนเอง</p></div>`}
+      <div class="actions"><button class="primary" id="rebase">ตั้ง snapshot นี้เป็นฐานใหม่</button><button id="dlsnap">ดาวน์โหลด snapshot (JSON)</button></div>`;
+    $('rebase').onclick = () => { $('rebase').textContent = save() ? '✅ บันทึกแล้ว' : 'บันทึกไม่ได้ (พื้นที่เต็ม)'; };
+    $('dlsnap').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' }));
+      a.download = `modshield-snapshot-${name}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  } catch (e) {
+    out.innerHTML = e.name === 'AbortError' ? '' : `<p class="notice">เกิดข้อผิดพลาด: ${esc(e.message)}</p>`;
+  }
+}
+$('pick').onclick = watch;

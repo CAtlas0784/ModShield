@@ -8,7 +8,7 @@ export const RULES = [
   { id: 'persist', pts: 12, need: 1, text: 'อ้างถึงตำแหน่ง registry ที่ใช้ตั้งให้รันตอนเปิดเครื่อง', strings: ['CurrentVersion\\Run', 'CurrentVersion\\RunOnce'] },
   { id: 'discord_token', pts: 25, need: 1, text: 'อ้างถึงที่เก็บ token ของ Discord/เบราว์เซอร์ (อาจขโมยบัญชี)', strings: ['discord\\Local Storage', 'Login Data', 'leveldb', 'discord.com/api/webhooks'] },
   { id: 'antidebug', pts: 8, need: 1, text: 'มีเทคนิคหลบการวิเคราะห์ (anti-debug / anti-VM)', strings: ['IsDebuggerPresent', 'VBoxService', 'VMwareTray', 'SbieDll'] },
-  { id: 'packer_upx', pts: 8, need: 1, text: 'ถูกบีบอัดด้วย UPX', strings: ['UPX0', 'UPX1', 'UPX!'] },
+  { id: 'packer_upx', pts: 12, need: 1, text: 'ถูกบีบอัดด้วย UPX', strings: ['UPX0', 'UPX1', 'UPX!'] },
   { id: 'cmd_exec', pts: 8, need: 2, text: 'สั่งรันคำสั่งระบบ', strings: ['cmd.exe /c', 'powershell', 'wscript.shell', 'mshta'] },
   { id: 'ransom_note', pts: 30, need: 2, text: 'มีข้อความคล้ายโน้ตเรียกค่าไถ่', strings: ['your files have been encrypted', 'bitcoin', 'decrypt', 'ransom'] },
 ];

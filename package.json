@@ -1,0 +1,9 @@
+{
+  "name": "modshield",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/integrity.test.mjs && node tests/bench.mjs",
+    "serve": "python -m http.server 8765"
+  }
+}

@@ -53,3 +53,11 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
 .spinner { text-align: center; padding: 2rem; color: var(--muted); }
 .hidden { display: none; }
 @media (max-width: 520px) { .gauge { width: 110px; height: 110px; } .gauge div { width: 82px; height: 82px; } .gauge b { font-size: 1.6rem; } }
+
+.tabs { display: flex; gap: .4rem; margin: 0 0 1rem; }
+.tab { border-radius: 10px 10px 0 0; border-bottom: 2px solid transparent; background: transparent; }
+.tab.on { background: var(--panel); border-color: var(--accent); font-weight: 700; }
+.diff-add { color: var(--low); } .diff-del { color: var(--high); } .diff-chg { color: var(--mid); }
+.diff-list { list-style: none; padding: 0; margin: .3rem 0 0; font-size: .9rem; word-break: break-all; }
+.diff-list li { padding: .15rem 0; border-top: 1px solid var(--line); }
+.stat { display: inline-block; margin-right: 1rem; font-weight: 700; }
